@@ -19,22 +19,35 @@ const MONTHS = [
   "Dec",
 ];
 
-const CATEGORIES = ["🍲", "🏡", "🚘", "💡", "🩹", "🎮", "🧥", "💸", "🧾"];
+const CATEGORIES = [
+  { key: "🍲", label: "FOOD & GROCERIES" },
+  { key: "🏡", label: "RENT & HOUSING" },
+  { key: "🚘", label: "TRANSPORT" },
+  { key: "💡", label: "UTILITIES" },
+  { key: "🩹", label: "HEALTHCARE" },
+  { key: "🎮", label: "ENTERTAINMENT" },
+  { key: "🧥", label: "CLOTHING" },
+  { key: "💸", label: "SAVINGS & INVESTMENTS" },
+  { key: "🧾", label: "OTHER EXPENSES" },
+];
+
+const toNumber = (v) => Number(v) || 0;
 
 const buildBudget = (value) =>
   Object.fromEntries(MONTHS.map((m) => [m, value]));
 
 const buildExpenses = (value) =>
-  Object.fromEntries(CATEGORIES.map((m) => [m, value]));
+  Object.fromEntries(CATEGORIES.map((c) => [c.key, value]));
 
 const Budget = () => {
   const [income, setIncome] = useState("1200");
-  const [expenses, setExpenses] = useState("100");
+  const [expenses, setExpenses] = useState(buildExpenses("100"));
   const [loaded, setLoaded] = useState(false);
+  const [irregular, setIrregular] = useState(false);
   const saveTimer = useRef(null);
   const lastSaved = useRef("1200");
   const saveTimerEx = useRef(null);
-  const lastSavedEx = useRef("100");
+  const lastSavedEx = useRef(buildExpenses("100"));
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -45,13 +58,18 @@ const Budget = () => {
       try {
         const snap = await getDoc(doc(db, "budgets", user.uid));
         const exSnap = await getDoc(doc(db, "expenses", user.uid));
-        if (snap.exists()) {
-          const saved = setIncome(String(snap.data().Dec ?? 1200));
-          lastSaved.current = saved;
-        }
         if (exSnap.exists()) {
-          const savedEx = setExpenses(String(exSnap.data() ?? 100));
-          lastSavedEx.current = savedEx;
+          const saved = Object.fromEntries(
+            Object.entries(exSnap.data()).map(([k, v]) => [k, String(v)]),
+          );
+          const merged = { ...buildExpenses("100"), ...saved };
+          setExpenses(merged);
+          lastSavedEx.current = merged;
+        }
+        if (snap.exists()) {
+          const savedIncome = String(snap.data().Dec ?? 1200);
+          setIncome(savedIncome);
+          lastSaved.current = savedIncome;
         }
       } catch (err) {
         console.error("Failed to load budget:", err);
@@ -71,11 +89,9 @@ const Budget = () => {
     const user = auth.currentUser;
     if (!user) return;
     try {
-      await setDoc(
-        doc(db, "budgets", user.uid),
-        buildBudget(Number(raw) || 0),
-        { merge: true },
-      );
+      await setDoc(doc(db, "budgets", user.uid), buildBudget(toNumber(raw)), {
+        merge: true,
+      });
       lastSaved.current = raw;
     } catch (err) {
       console.error("Failed to save budget:", err);
@@ -94,35 +110,39 @@ const Budget = () => {
     saveBudget(income);
   };
 
-  const saveExpenses = async (raw) => {
-    if (lastSavedEx.current === raw) return;
-
+  const saveExpenses = async (data) => {
+    if (JSON.stringify(data) === JSON.stringify(lastSavedEx.current)) return;
     const user = auth.currentUser;
     if (!user) return;
-
     try {
-      await setDoc(
-        doc(db, "expenses", user.uid),
-        buildExpenses(Number(raw) || 0),
-        { merge: true },
+      const numeric = Object.fromEntries(
+        Object.entries(data).map(([k, v]) => [k, toNumber(v)]),
       );
-      lastSavedEx.current = raw;
+      await setDoc(doc(db, "expenses", user.uid), numeric, { merge: true });
+      lastSavedEx.current = data;
     } catch (error) {
       console.error(error);
     }
   };
 
-  const handleExpenseChange = (e) => {
-    const raw = e.target.value;
-    setExpenses(raw);
+  const handleExpenseChange = (key, raw) => {
+    const next = { ...expenses, [key]: raw };
+    setExpenses(next);
     clearTimeout(saveTimerEx.current);
-    saveTimerEx.current = setTimeout(() => saveExpenses(raw), 500);
+    saveTimerEx.current = setTimeout(() => saveExpenses(next), 500);
   };
 
   const handleBlurEx = () => {
     clearTimeout(saveTimerEx.current);
-    setExpenses(expenses);
+    saveExpenses(expenses);
   };
+
+  const totalExpenses = Object.values(expenses).reduce(
+    (sum, v) => sum + toNumber(v),
+    0,
+  );
+
+  const balance = toNumber(income) - totalExpenses;
 
   return (
     <div className="mx-auto px-auto max-w-245 p-6">
@@ -130,8 +150,11 @@ const Budget = () => {
         <div className="mb-3.5 rounded-xl text-[8px] light-text tracking-[3px]">
           ADJUST YOUR MONTHLY BUDGET
         </div>
-        <div className="flex justify-between mb-10 pb-8 border-b border-b-gray-300 max-sm:flex-col max-sm:gap-6">
-          <div>
+        <div
+          className={`flex ${irregular ? "justify-end" : "justify-between"} mb-10 pb-8 border-b 
+          border-b-gray-300 max-sm:flex-col max-sm:gap-6`}
+        >
+          <div className={`${irregular ? "hidden" : ""}`}>
             <label
               className="text-[8px] text-[#00c7c7] tracking-[3px]"
               htmlFor="1"
@@ -156,7 +179,21 @@ const Budget = () => {
             </div>
           </div>
           <div className="h-fit max-w-60 flex px-5 py-3 gap-2 border border-gray-300 rounded-md">
-            <div className="relative w-9 h-5 p-1 bg-gray-300 rounded-[10px] cursor-pointer toggle"></div>
+            <div
+              onClick={() => {
+                if (!irregular) {
+                  setIrregular(true);
+                } else {
+                  setIrregular(false);
+                }
+              }}
+              className={`relative w-9 h-5 p-1  cursor-pointer transition-all duration-75
+                ${
+                  irregular
+                    ? "toggle-on bg-[hsl(180,100%,39%)] rounded-[10px]"
+                    : "toggle-off bg-gray-300 rounded-[10px]"
+                }`}
+            ></div>
             <div className="text-[10px] font-black tracking-[1px] light-text cursor-default">
               IRREGULAR INCOME
               <div className="text-[9px] font-extralight tracking-[1px] light-text cursor-default">
@@ -167,177 +204,40 @@ const Budget = () => {
         </div>
 
         <div className="grid-two">
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🍲</span> FOOD & GROCERIES
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                onChange={handleExpenseChange}
-                onBlur={handleBlurEx}
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
+          {CATEGORIES.map(({ key, label }) => (
+            <div key={key} className="flex flex-col gap-1">
+              <label className="flex gap-2 text-[9px] py-1 text-gray-800">
+                <span>{key}</span> {label}
+              </label>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs light-text">₵</span>
+                <input
+                  type="number"
+                  value={expenses[key]}
+                  onChange={(e) => handleExpenseChange(key, e.target.value)}
+                  onBlur={handleBlurEx}
+                  disabled={!loaded}
+                  autoComplete="off"
+                  min={0}
+                  step={1}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
          bold-text text-sm"
-              />
+                />
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🏡</span> RENT & HOUSING
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🚘</span> TRANSPORT
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>💡</span> UTILITIES
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🩹</span> HEALTHCARE
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🎮</span> ENTERTAINMENT
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🧥</span> CLOTHING
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>💸</span> SAVINGS & INVESTMENTS
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-              <span>🧾</span> OTHER EXPENSES
-            </label>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs light-text">₵</span>
-              <input
-                type="number"
-                value={expenses}
-                disabled={!loaded}
-                autoComplete="off"
-                min={0}
-                step={1}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-              />
-            </div>
-          </div>
+          ))}
         </div>
         <div
-          className="flex justify-between items-center mt-8 px-5 py-4.5 border border-[hsl(180,100%,39%)]
-        rounded-lg text-[9px] bg-[hsl(180,100%,97%)] light-text tracking-widest"
+          className="flex justify-between items-center mt-8 px-5 py-4.5 border
+           border-[hsl(180,100%,39%)] rounded-lg text-[9px] bg-[hsl(180,100%,97%)]
+            light-text tracking-widest"
         >
           MONTHLY BALANCE
-          <span className="text-2xl font-extrabold accent">+₵0</span>
+          <span
+            className={`text-2xl font-extrabold ${balance < 0 ? "text-red-500" : "accent"}`}
+          >
+            {balance < 0 ? "-" : "+"}₵{Math.abs(balance).toLocaleString()}
+          </span>
         </div>
       </div>
     </div>
