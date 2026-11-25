@@ -150,11 +150,12 @@ const Budget = () => {
         <div className="mb-3.5 rounded-xl text-[8px] light-text tracking-[3px]">
           ADJUST YOUR MONTHLY BUDGET
         </div>
+
         <div
-          className={`flex ${irregular ? "justify-end" : "justify-between"} mb-10 pb-8 border-b 
-          border-b-gray-300 max-sm:flex-col max-sm:gap-6`}
+          className={`flex justify-between ${!irregular ? "mb-10 pb-8 border-b border-b-gray-300" : ""}
+         max-sm:flex-col max-sm:gap-6`}
         >
-          <div className={`${irregular ? "hidden" : ""}`}>
+          <div>
             <label
               className="text-[8px] text-[#00c7c7] tracking-[3px]"
               htmlFor="1"
@@ -178,7 +179,10 @@ const Budget = () => {
               />
             </div>
           </div>
-          <div className="h-fit max-w-60 flex px-5 py-3 gap-2 border border-gray-300 rounded-md">
+          <div
+            className={`h-fit max-w-60 flex px-5 py-3 gap-2 ${irregular ? "bg-cyan-50 border border-cyan-300 rounded-md" : " border border-gray-300 rounded-md"}
+           `}
+          >
             <div
               onClick={() => {
                 if (!irregular) {
@@ -194,7 +198,9 @@ const Budget = () => {
                     : "toggle-off bg-gray-300 rounded-[10px]"
                 }`}
             ></div>
-            <div className="text-[10px] font-black tracking-[1px] light-text cursor-default">
+            <div
+              className={`text-[10px] font-black tracking-[1px] ${irregular ? "accent" : "light-text"} cursor-default`}
+            >
               IRREGULAR INCOME
               <div className="text-[9px] font-extralight tracking-[1px] light-text cursor-default">
                 Set different income per month
@@ -202,7 +208,20 @@ const Budget = () => {
             </div>
           </div>
         </div>
-
+        <div
+          className={`${!irregular ? "hidden" : ""} pt-5 mb-10 pb-8 border-b border-b-gray-300`}
+        >
+          <div className="mb-3.5 rounded-xl text-[8px] light-text tracking-[3px]">
+            <span>📅</span> Monthly Income
+          </div>
+          <input type="text" />
+          <input type="text" />
+          <input type="text" />
+          <input type="text" />
+          <input type="text" />
+          <input type="text" />
+          <input type="text" />
+        </div>
         <div className="grid-two">
           {CATEGORIES.map(({ key, label }) => (
             <div key={key} className="flex flex-col gap-1">
@@ -227,6 +246,7 @@ const Budget = () => {
             </div>
           ))}
         </div>
+
         <div
           className="flex justify-between items-center mt-8 px-5 py-4.5 border
            border-[hsl(180,100%,39%)] rounded-lg text-[9px] bg-[hsl(180,100%,97%)]
