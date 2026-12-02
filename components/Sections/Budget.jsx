@@ -3,6 +3,7 @@ import "./Bugdet.css";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import { div } from "motion/react-client";
 
 const MONTHS = [
   "Jan",
@@ -17,6 +18,21 @@ const MONTHS = [
   "Oct",
   "Nov",
   "Dec",
+];
+
+const iMONTHS = [
+  { key: "Jan" },
+  { key: "Feb" },
+  { key: "Mar" },
+  { key: "Apr" },
+  { key: "May" },
+  { key: "Jun" },
+  { key: "Jul" },
+  { key: "Aug" },
+  { key: "Sep" },
+  { key: "Oct" },
+  { key: "Nov" },
+  { key: "Dec" },
 ];
 
 const CATEGORIES = [
@@ -36,16 +52,24 @@ const toNumber = (v) => Number(v) || 0;
 const buildBudget = (value) =>
   Object.fromEntries(MONTHS.map((m) => [m, value]));
 
+const buildIrregularIncome = (value) =>
+  Object.fromEntries(iMONTHS.map((c) => [c.key, value]));
+
 const buildExpenses = (value) =>
   Object.fromEntries(CATEGORIES.map((c) => [c.key, value]));
 
 const Budget = () => {
   const [income, setIncome] = useState("1200");
+  const [irregularIncome, setIrregularIncome] = useState(
+    buildIrregularIncome("1200"),
+  );
   const [expenses, setExpenses] = useState(buildExpenses("100"));
   const [loaded, setLoaded] = useState(false);
   const [irregular, setIrregular] = useState(false);
   const saveTimer = useRef(null);
   const lastSaved = useRef("1200");
+  const saveIrrTimer = useRef(null);
+  const lastSavedIrr = useRef("1200");
   const saveTimerEx = useRef(null);
   const lastSavedEx = useRef(buildExpenses("100"));
 
@@ -70,6 +94,14 @@ const Budget = () => {
           const savedIncome = String(snap.data().Dec ?? 1200);
           setIncome(savedIncome);
           lastSaved.current = savedIncome;
+        }
+        if (snap.exists()) {
+          const saved = Object.fromEntries(
+            Object.entries(snap.data()).map(([k, v]) => [k, String(v)]),
+          );
+          const merged = { ...buildIrregularIncome("1200"), ...saved };
+          setIrregularIncome(merged);
+          lastSavedEx.current = merged;
         }
       } catch (err) {
         console.error("Failed to load budget:", err);
@@ -104,6 +136,8 @@ const Budget = () => {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => saveBudget(raw), 500);
   };
+
+  const handleIrregularBudgetChange = () => {};
 
   const handleBlur = () => {
     clearTimeout(saveTimer.current);
@@ -214,13 +248,28 @@ const Budget = () => {
           <div className="mb-3.5 rounded-xl text-[8px] light-text tracking-[3px]">
             <span>📅</span> Monthly Income
           </div>
-          <input type="text" />
-          <input type="text" />
-          <input type="text" />
-          <input type="text" />
-          <input type="text" />
-          <input type="text" />
-          <input type="text" />
+          <div className="grid-irr gap-4">
+            {iMONTHS.map(({ key }) => (
+              <div
+                key={key}
+                className="flex flex-col gap-1 items-start text-xs light-text"
+              >
+                <label htmlFor="">{key}</label>
+                <div className="flex gap-1 items-center text-xs">
+                  <span className="text-[11px] text-gray-600">₵</span>
+                  <input
+                    className="max-w-29.5 p-1.5 text-cyan-500 border border-cyan-500 rounded-md shrink"
+                    type="number"
+                    onChange={() => {handleIrregularBudgetChange(key, e.target.value)}}
+                    value={irregularIncome[key]}
+                    min="0"
+                    step={1}
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="grid-two">
           {CATEGORIES.map(({ key, label }) => (
