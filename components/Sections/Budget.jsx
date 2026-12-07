@@ -3,7 +3,6 @@ import "./Bugdet.css";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
-import { div } from "motion/react-client";
 
 const MONTHS = [
   "Jan",
@@ -69,7 +68,7 @@ const Budget = () => {
   const saveTimer = useRef(null);
   const lastSaved = useRef("1200");
   const saveIrrTimer = useRef(null);
-  const lastSavedIrr = useRef("1200");
+  const lastSavedIrr = useRef(buildIrregularIncome("1200"));
   const saveTimerEx = useRef(null);
   const lastSavedEx = useRef(buildExpenses("100"));
 
@@ -101,7 +100,7 @@ const Budget = () => {
           );
           const merged = { ...buildIrregularIncome("1200"), ...saved };
           setIrregularIncome(merged);
-          lastSavedEx.current = merged;
+          lastSavedIrr.current = merged;
         }
       } catch (err) {
         console.error("Failed to load budget:", err);
@@ -113,6 +112,7 @@ const Budget = () => {
       unsubscribe();
       clearTimeout(saveTimer.current);
       clearTimeout(saveTimerEx.current);
+      clearTimeout(saveIrrTimer.current);
     };
   }, []);
 
@@ -137,7 +137,27 @@ const Budget = () => {
     saveTimer.current = setTimeout(() => saveBudget(raw), 500);
   };
 
-  const handleIrregularBudgetChange = () => {};
+  const saveIrrBudget = async (data) => {
+    if (JSON.stringify(data) === JSON.stringify(lastSavedIrr.current)) return;
+    const user = auth.currentUser;
+    if (!user) return;
+    try {
+      const numeric = Object.fromEntries(
+        Object.entries(data).map(([k, v]) => [k, toNumber(v)]),
+      );
+      await setDoc(doc(db, "budgets", user.uid), numeric, { merge: true });
+      lastSavedIrr.current = data;
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleIrregularBudgetChange = (key, raw) => {
+    const next = { ...irregularIncome, [key]: raw };
+    setIrregularIncome(next);
+    clearTimeout(saveIrrTimer.current);
+    saveIrrTimer.current = setTimeout(() => saveIrrBudget(next), 500);
+  };
 
   const handleBlur = () => {
     clearTimeout(saveTimer.current);
@@ -169,6 +189,11 @@ const Budget = () => {
   const handleBlurEx = () => {
     clearTimeout(saveTimerEx.current);
     saveExpenses(expenses);
+  };
+
+  const handleBlurIrr = () => {
+    clearTimeout(saveIrrTimer.current);
+    saveIrrBudget(irregularIncome);
   };
 
   const totalExpenses = Object.values(expenses).reduce(
@@ -258,9 +283,13 @@ const Budget = () => {
                 <div className="flex gap-1 items-center text-xs">
                   <span className="text-[11px] text-gray-600">₵</span>
                   <input
-                    className="max-w-29.5 p-1.5 text-cyan-500 border border-cyan-500 rounded-md shrink"
+                    className="max-w-29.5 p-1.5 text-cyan-500 border border-cyan-500 rounded-md 
+                    shrink outline-none"
                     type="number"
-                    onChange={() => {handleIrregularBudgetChange(key, e.target.value)}}
+                    onChange={(e) => {
+                      handleIrregularBudgetChange(key, e.target.value);
+                    }}
+                    onBlur={handleBlurIrr}
                     value={irregularIncome[key]}
                     min="0"
                     step={1}
