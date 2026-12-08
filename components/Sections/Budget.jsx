@@ -42,7 +42,13 @@ const CATEGORIES = [
   { key: "🩹", label: "HEALTHCARE" },
   { key: "🎮", label: "ENTERTAINMENT" },
   { key: "🧥", label: "CLOTHING" },
-  { key: "💸", label: "SAVINGS & INVESTMENTS" },
+  {
+    key: "💸",
+    label: "SAVINGS & INVESTMENTS",
+    labelClass: "text-[hsl(180,100%,39%)]",
+    symbolClass: "text-[hsl(180,100%,39%)]",
+    inputClass: "text-[hsl(180,100%,39%)] font-medium border-2 border-[hsl(180,100%,39%)]",
+  },
   { key: "🧾", label: "OTHER EXPENSES" },
 ];
 
@@ -90,7 +96,7 @@ const Budget = () => {
           lastSavedEx.current = merged;
         }
         if (snap.exists()) {
-          const savedIncome = String(snap.data().Dec ?? 1200);
+          const savedIncome = String(snap.data().Jan ?? 1200);
           setIncome(savedIncome);
           lastSaved.current = savedIncome;
         }
@@ -201,7 +207,15 @@ const Budget = () => {
     0,
   );
 
+  const yearlyincome = Object.values(irregularIncome)
+    .map(toNumber)
+    .reduce((sum, v) => sum + v, 0);
+
+  const averageIncome = yearlyincome / 12;
+
   const balance = toNumber(income) - totalExpenses;
+
+  const irregularBalance = Math.round(averageIncome) - totalExpenses;
 
   return (
     <div className="mx-auto px-auto max-w-245 p-6">
@@ -214,9 +228,11 @@ const Budget = () => {
           className={`flex justify-between ${!irregular ? "mb-10 pb-8 border-b border-b-gray-300" : ""}
          max-sm:flex-col max-sm:gap-6`}
         >
-          <div>
+          <div
+            className={`${irregular ? "hidden transition-all duration-75" : ""}`}
+          >
             <label
-              className="text-[8px] text-[#00c7c7] tracking-[3px]"
+              className="text-[8px] text-[hsl(180,100%,39%)] tracking-[3px]"
               htmlFor="1"
             >
               💰 MONTHLY TAKE-HOME INCOME
@@ -227,8 +243,8 @@ const Budget = () => {
                 onChange={handleBudgetChange}
                 onBlur={handleBlur}
                 id="1"
-                className="ml-2 p-2 w-40 border-2 border-[#00c7c7] rounded-md font-medium text-xl 
-              text-[#00c7c7] outline-0"
+                className="ml-2 p-2 w-40 border-2 border-[hsl(180,100%,39%)] rounded-md font-medium text-xl 
+              text-[hsl(180,100%,39%)] outline-0"
                 type="number"
                 value={income}
                 disabled={!loaded}
@@ -266,6 +282,24 @@ const Budget = () => {
               </div>
             </div>
           </div>
+          {irregular && (
+            <div className="flex py-1 px-3 border border-cyan-300 rounded-lg bg-cyan-50 text-gray-800">
+              <div>
+                <div className="flex flex-col py-2 px-4 border-r-2 border-gray-300">
+                  <span className="text-[16px] ">Yearly Income:</span>
+                  <span className="text-[14px] font-extrabold accent">
+                    ${yearlyincome.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col py-2 px-4">
+                <span className="text-[16px] ">Average income:</span>
+                <span className="text-[14px] font-extrabold accent">
+                  ${Math.round(averageIncome).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
         <div
           className={`${!irregular ? "hidden" : ""} pt-5 mb-10 pb-8 border-b border-b-gray-300`}
@@ -301,28 +335,36 @@ const Budget = () => {
           </div>
         </div>
         <div className="grid-two">
-          {CATEGORIES.map(({ key, label }) => (
-            <div key={key} className="flex flex-col gap-1">
-              <label className="flex gap-2 text-[9px] py-1 text-gray-800">
-                <span>{key}</span> {label}
-              </label>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs light-text">₵</span>
-                <input
-                  type="number"
-                  value={expenses[key]}
-                  onChange={(e) => handleExpenseChange(key, e.target.value)}
-                  onBlur={handleBlurEx}
-                  disabled={!loaded}
-                  autoComplete="off"
-                  min={0}
-                  step={1}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-0
-         bold-text text-sm"
-                />
+          {CATEGORIES.map(
+            ({
+              key,
+              label,
+              inputClass = "text-[hsl(0,0%,42%))] border-gray-300",
+              symbolClass = "text-[hsl(0,0%,42%))]",
+              labelClass = "text-[hsl(0,0%,42%))]",
+            }) => (
+              <div key={key} className="flex flex-col gap-1">
+                <label className={`flex gap-2 text-[9px] py-1 ${labelClass}`}>
+                  <span>{key}</span> {label}
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <span className={`text-xs ${symbolClass}`}>₵</span>
+                  <input
+                    type="number"
+                    value={expenses[key]}
+                    onChange={(e) => handleExpenseChange(key, e.target.value)}
+                    onBlur={handleBlurEx}
+                    disabled={!loaded}
+                    autoComplete="off"
+                    min={0}
+                    step={1}
+                    className={`w-full px-3 py-2 border ${inputClass} rounded-lg outline-0
+         bold-text text-sm`}
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ),
+          )}
         </div>
 
         <div
@@ -331,11 +373,20 @@ const Budget = () => {
             light-text tracking-widest"
         >
           MONTHLY BALANCE
-          <span
-            className={`text-2xl font-extrabold ${balance < 0 ? "text-red-500" : "accent"}`}
-          >
-            {balance < 0 ? "-" : "+"}₵{Math.abs(balance).toLocaleString()}
-          </span>
+          {!irregular ? (
+            <span
+              className={`text-2xl font-extrabold ${balance < 0 ? "text-red-500" : "accent"}`}
+            >
+              {balance < 0 ? "-" : "+"}₵{Math.abs(balance).toLocaleString()}
+            </span>
+          ) : (
+            <span
+              className={`text-2xl font-extrabold ${irregularBalance < 0 ? "text-red-500" : "accent"}`}
+            >
+              {irregularBalance < 0 ? "-" : "+"}₵
+              {Math.abs(irregularBalance).toLocaleString()}
+            </span>
+          )}
         </div>
       </div>
     </div>
