@@ -8,7 +8,7 @@ import Overview from "./Sections/Overview";
 import Net_Worth from "./Sections/Net_Worth";
 
 const Sections = ({ tab }) => {
-  const renderSerction = (tab) => {
+  const renderSection = (tab) => {
     switch (tab) {
       case "Budget":
         return <Budget />;
@@ -33,7 +33,7 @@ const Sections = ({ tab }) => {
     }
   };
 
-  return <div className="container">{renderSerction(tab)}</div>;
+  return <div className="container">{renderSection(tab)}</div>;
 };
 
 export default Sections;

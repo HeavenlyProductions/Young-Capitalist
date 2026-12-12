@@ -45,9 +45,10 @@ const CATEGORIES = [
   {
     key: "💸",
     label: "SAVINGS & INVESTMENTS",
-    labelClass: "text-[hsl(180,100%,39%)]",
-    symbolClass: "text-[hsl(180,100%,39%)]",
-    inputClass: "text-[hsl(180,100%,39%)] font-medium border-2 border-[hsl(180,100%,39%)]",
+    labelClass: "accent",
+    symbolClass: "accent",
+    inputClass:
+      "accent font-medium border-2 border-[hsl(180,100%,39%)]",
   },
   { key: "🧾", label: "OTHER EXPENSES" },
 ];
@@ -96,17 +97,19 @@ const Budget = () => {
           lastSavedEx.current = merged;
         }
         if (snap.exists()) {
-          const savedIncome = String(snap.data().Jan ?? 1200);
+          const data = snap.data();
+
+          const savedIncome = String(data.Jan ?? 1200);
           setIncome(savedIncome);
           lastSaved.current = savedIncome;
-        }
-        if (snap.exists()) {
-          const saved = Object.fromEntries(
-            Object.entries(snap.data()).map(([k, v]) => [k, String(v)]),
+
+          const months = Object.fromEntries(
+            MONTHS.map((m) => [m, String(data[m] ?? 1200)]),
           );
-          const merged = { ...buildIrregularIncome("1200"), ...saved };
-          setIrregularIncome(merged);
-          lastSavedIrr.current = merged;
+          setIrregularIncome(months);
+          lastSavedIrr.current = months;
+
+          setIrregular(data.irregular ?? false);
         }
       } catch (err) {
         console.error("Failed to load budget:", err);
@@ -202,6 +205,24 @@ const Budget = () => {
     saveIrrBudget(irregularIncome);
   };
 
+  const handleIrregularChange = async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const next = !irregular;
+    setIrregular(next);
+
+    try {
+      await setDoc(
+        doc(db, "budgets", user.uid),
+        { irregular: next },
+        { merge: true },
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const totalExpenses = Object.values(expenses).reduce(
     (sum, v) => sum + toNumber(v),
     0,
@@ -259,13 +280,7 @@ const Budget = () => {
            `}
           >
             <div
-              onClick={() => {
-                if (!irregular) {
-                  setIrregular(true);
-                } else {
-                  setIrregular(false);
-                }
-              }}
+              onClick={handleIrregularChange}
               className={`relative w-9 h-5 p-1  cursor-pointer transition-all duration-75
                 ${
                   irregular
@@ -288,14 +303,14 @@ const Budget = () => {
                 <div className="flex flex-col py-2 px-4 border-r-2 border-gray-300">
                   <span className="text-[16px] ">Yearly Income:</span>
                   <span className="text-[14px] font-extrabold accent">
-                    ${yearlyincome.toLocaleString()}
+                    ₵{yearlyincome.toLocaleString()}
                   </span>
                 </div>
               </div>
               <div className="flex flex-col py-2 px-4">
                 <span className="text-[16px] ">Average income:</span>
                 <span className="text-[14px] font-extrabold accent">
-                  ${Math.round(averageIncome).toLocaleString()}
+                  ₵{Math.round(averageIncome).toLocaleString()}
                 </span>
               </div>
             </div>
@@ -339,9 +354,9 @@ const Budget = () => {
             ({
               key,
               label,
-              inputClass = "text-[hsl(0,0%,42%))] border-gray-300",
-              symbolClass = "text-[hsl(0,0%,42%))]",
-              labelClass = "text-[hsl(0,0%,42%))]",
+              inputClass = "bold-text border-gray-300",
+              symbolClass = "light-text",
+              labelClass = "light-text",
             }) => (
               <div key={key} className="flex flex-col gap-1">
                 <label className={`flex gap-2 text-[9px] py-1 ${labelClass}`}>
@@ -358,8 +373,7 @@ const Budget = () => {
                     autoComplete="off"
                     min={0}
                     step={1}
-                    className={`w-full px-3 py-2 border ${inputClass} rounded-lg outline-0
-         bold-text text-sm`}
+                    className={`w-full px-3 py-2 border ${inputClass} rounded-lg outline-0 text-sm`}
                   />
                 </div>
               </div>

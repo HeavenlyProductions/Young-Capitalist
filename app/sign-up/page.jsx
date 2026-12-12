@@ -24,6 +24,7 @@ const defaultBudget = {
   Oct: 1200,
   Nov: 1200,
   Dec: 1200,
+  Irregular: false,
 };
 
 const defaultExpenses = {
