@@ -1,7 +1,21 @@
 import React from "react";
 import BarChartComponent from "../UI/Charts/BarChart";
+import { CATEGORIES, toNumber } from "@/lib/budgetConfig";
 
-const Overview = () => {
+const Overview = ({ expenses, totalExpenses }) => {
+  const maxExpense = Math.max(...Object.values(expenses).map(toNumber), 1);
+
+  const barComponent = CATEGORIES.map((c) => {
+    const amount = expenses[c.key];
+
+    return {
+      ...c,
+      amount,
+      percent: Math.round((amount / totalExpenses) * 100),
+      barWidth: Math.round((amount / maxExpense) * 100),
+    };
+  });
+
   return (
     <div className="mx-auto px-auto max-w-245 p-6">
       <div className="mb-6 p-7 border border-gray-300 rounded-md">
@@ -19,140 +33,37 @@ const Overview = () => {
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🍲</span> Food & Groceries
+          {barComponent.map(
+            ({
+              key,
+              label,
+              amount,
+              percent,
+              barWidth,
+              labelClass = "bold-text",
+              barClass='bg-gray-800',
+            }) => (
+              <div key={key}>
+                <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
+                  <div className={`tracking-wider ${labelClass}`}>
+                    <span className="text-xs">{key}</span> {label.toLowerCase()}
+                  </div>
+                  <div className={`font-extrabold text-sm ${labelClass}`}>
+                    {amount}{" "}
+                    <span className="font-extralight text-[8px] tracking-widest light-text">
+                      ({percent}%)
+                    </span>
+                  </div>
+                </div>
+                <div className="h-1 w-full bg-gray-200 rounded-sm">
+                  <div
+                    className={`h-full ${barClass} rounded-sm transition-all duration-300`}
+                    style={{ width: `${barWidth}%` }}
+                  />
+                </div>
               </div>
-              <div className="font-extrabold text-sm">
-                ₵350{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (23%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🏡</span> Rent & Housing
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵500{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (33%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🚘</span> Transport
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵120{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (8%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">💡</span> Utilities
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵80{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (5%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🩹</span> Healthcare
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵50{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (3%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🎮</span> Entertainment
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵80{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (5%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🧥</span> Clothing
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵60{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (4%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">💸</span> Savings & Investments
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵200{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (13%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-cyan-400 rounded-sm"></div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
-              <div className="tracking-wider light-text">
-                <span className="text-xs">🧾</span> Other Expenses
-              </div>
-              <div className="font-extrabold text-sm">
-                ₵60{" "}
-                <span className="font-extralight text-[8px] tracking-widest light-text">
-                  (4%)
-                </span>
-              </div>
-            </div>
-            <div className="h-1 bg-black rounded-sm"></div>
-          </div>
+            ),
+          )}
         </div>
       </div>
     </div>

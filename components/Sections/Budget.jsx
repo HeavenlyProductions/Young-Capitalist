@@ -1,243 +1,23 @@
-import React, { useEffect, useRef, useState } from "react";
 import "./Bugdet.css";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
-import { onAuthStateChanged } from "firebase/auth";
+import { CATEGORIES, iMONTHS } from "@/lib/budgetConfig";
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-const iMONTHS = [
-  { key: "Jan" },
-  { key: "Feb" },
-  { key: "Mar" },
-  { key: "Apr" },
-  { key: "May" },
-  { key: "Jun" },
-  { key: "Jul" },
-  { key: "Aug" },
-  { key: "Sep" },
-  { key: "Oct" },
-  { key: "Nov" },
-  { key: "Dec" },
-];
-
-const CATEGORIES = [
-  { key: "🍲", label: "FOOD & GROCERIES" },
-  { key: "🏡", label: "RENT & HOUSING" },
-  { key: "🚘", label: "TRANSPORT" },
-  { key: "💡", label: "UTILITIES" },
-  { key: "🩹", label: "HEALTHCARE" },
-  { key: "🎮", label: "ENTERTAINMENT" },
-  { key: "🧥", label: "CLOTHING" },
-  {
-    key: "💸",
-    label: "SAVINGS & INVESTMENTS",
-    labelClass: "accent",
-    symbolClass: "accent",
-    inputClass:
-      "accent font-medium border-2 border-[hsl(180,100%,39%)]",
-  },
-  { key: "🧾", label: "OTHER EXPENSES" },
-];
-
-const toNumber = (v) => Number(v) || 0;
-
-const buildBudget = (value) =>
-  Object.fromEntries(MONTHS.map((m) => [m, value]));
-
-const buildIrregularIncome = (value) =>
-  Object.fromEntries(iMONTHS.map((c) => [c.key, value]));
-
-const buildExpenses = (value) =>
-  Object.fromEntries(CATEGORIES.map((c) => [c.key, value]));
-
-const Budget = () => {
-  const [income, setIncome] = useState("1200");
-  const [irregularIncome, setIrregularIncome] = useState(
-    buildIrregularIncome("1200"),
-  );
-  const [expenses, setExpenses] = useState(buildExpenses("100"));
-  const [loaded, setLoaded] = useState(false);
-  const [irregular, setIrregular] = useState(false);
-  const saveTimer = useRef(null);
-  const lastSaved = useRef("1200");
-  const saveIrrTimer = useRef(null);
-  const lastSavedIrr = useRef(buildIrregularIncome("1200"));
-  const saveTimerEx = useRef(null);
-  const lastSavedEx = useRef(buildExpenses("100"));
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setLoaded(false);
-        return;
-      }
-      try {
-        const snap = await getDoc(doc(db, "budgets", user.uid));
-        const exSnap = await getDoc(doc(db, "expenses", user.uid));
-        if (exSnap.exists()) {
-          const saved = Object.fromEntries(
-            Object.entries(exSnap.data()).map(([k, v]) => [k, String(v)]),
-          );
-          const merged = { ...buildExpenses("100"), ...saved };
-          setExpenses(merged);
-          lastSavedEx.current = merged;
-        }
-        if (snap.exists()) {
-          const data = snap.data();
-
-          const savedIncome = String(data.Jan ?? 1200);
-          setIncome(savedIncome);
-          lastSaved.current = savedIncome;
-
-          const months = Object.fromEntries(
-            MONTHS.map((m) => [m, String(data[m] ?? 1200)]),
-          );
-          setIrregularIncome(months);
-          lastSavedIrr.current = months;
-
-          setIrregular(data.irregular ?? false);
-        }
-      } catch (err) {
-        console.error("Failed to load budget:", err);
-      }
-      setLoaded(true);
-    });
-
-    return () => {
-      unsubscribe();
-      clearTimeout(saveTimer.current);
-      clearTimeout(saveTimerEx.current);
-      clearTimeout(saveIrrTimer.current);
-    };
-  }, []);
-
-  const saveBudget = async (raw) => {
-    if (raw === lastSaved.current) return;
-    const user = auth.currentUser;
-    if (!user) return;
-    try {
-      await setDoc(doc(db, "budgets", user.uid), buildBudget(toNumber(raw)), {
-        merge: true,
-      });
-      lastSaved.current = raw;
-    } catch (err) {
-      console.error("Failed to save budget:", err);
-    }
-  };
-
-  const handleBudgetChange = (e) => {
-    const raw = e.target.value;
-    setIncome(raw);
-    clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => saveBudget(raw), 500);
-  };
-
-  const saveIrrBudget = async (data) => {
-    if (JSON.stringify(data) === JSON.stringify(lastSavedIrr.current)) return;
-    const user = auth.currentUser;
-    if (!user) return;
-    try {
-      const numeric = Object.fromEntries(
-        Object.entries(data).map(([k, v]) => [k, toNumber(v)]),
-      );
-      await setDoc(doc(db, "budgets", user.uid), numeric, { merge: true });
-      lastSavedIrr.current = data;
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleIrregularBudgetChange = (key, raw) => {
-    const next = { ...irregularIncome, [key]: raw };
-    setIrregularIncome(next);
-    clearTimeout(saveIrrTimer.current);
-    saveIrrTimer.current = setTimeout(() => saveIrrBudget(next), 500);
-  };
-
-  const handleBlur = () => {
-    clearTimeout(saveTimer.current);
-    saveBudget(income);
-  };
-
-  const saveExpenses = async (data) => {
-    if (JSON.stringify(data) === JSON.stringify(lastSavedEx.current)) return;
-    const user = auth.currentUser;
-    if (!user) return;
-    try {
-      const numeric = Object.fromEntries(
-        Object.entries(data).map(([k, v]) => [k, toNumber(v)]),
-      );
-      await setDoc(doc(db, "expenses", user.uid), numeric, { merge: true });
-      lastSavedEx.current = data;
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleExpenseChange = (key, raw) => {
-    const next = { ...expenses, [key]: raw };
-    setExpenses(next);
-    clearTimeout(saveTimerEx.current);
-    saveTimerEx.current = setTimeout(() => saveExpenses(next), 500);
-  };
-
-  const handleBlurEx = () => {
-    clearTimeout(saveTimerEx.current);
-    saveExpenses(expenses);
-  };
-
-  const handleBlurIrr = () => {
-    clearTimeout(saveIrrTimer.current);
-    saveIrrBudget(irregularIncome);
-  };
-
-  const handleIrregularChange = async () => {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const next = !irregular;
-    setIrregular(next);
-
-    try {
-      await setDoc(
-        doc(db, "budgets", user.uid),
-        { irregular: next },
-        { merge: true },
-      );
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const totalExpenses = Object.values(expenses).reduce(
-    (sum, v) => sum + toNumber(v),
-    0,
-  );
-
-  const yearlyincome = Object.values(irregularIncome)
-    .map(toNumber)
-    .reduce((sum, v) => sum + v, 0);
-
-  const averageIncome = yearlyincome / 12;
-
-  const balance = toNumber(income) - totalExpenses;
-
-  const irregularBalance = Math.round(averageIncome) - totalExpenses;
-
+const Budget = ({
+  income,
+  irregularIncome,
+  expenses,
+  irregular,
+  loaded,
+  handleBudgetChange,
+  handleBlur,
+  handleIrregularBudgetChange,
+  handleBlurIrr,
+  handleExpenseChange,
+  handleBlurEx,
+  handleIrregularChange,
+  yearlyincome,
+  averageIncome,
+  balance,
+}) => {
   return (
     <div className="mx-auto px-auto max-w-245 p-6">
       <div className="p-8 border border-gray-200 rounded-xl">
@@ -301,14 +81,18 @@ const Budget = () => {
             <div className="flex py-1 px-3 border border-cyan-300 rounded-lg bg-cyan-50 text-gray-800">
               <div>
                 <div className="flex flex-col py-2 px-4 border-r-2 border-gray-300">
-                  <span className="text-[16px] ">Yearly Income:</span>
+                  <span className="text-[16px] font-semibold">
+                    Yearly Income:
+                  </span>
                   <span className="text-[14px] font-extrabold accent">
                     ₵{yearlyincome.toLocaleString()}
                   </span>
                 </div>
               </div>
               <div className="flex flex-col py-2 px-4">
-                <span className="text-[16px] ">Average income:</span>
+                <span className="text-[16px] font-semibold">
+                  Average income:
+                </span>
                 <span className="text-[14px] font-extrabold accent">
                   ₵{Math.round(averageIncome).toLocaleString()}
                 </span>
@@ -343,6 +127,7 @@ const Budget = () => {
                     min="0"
                     step={1}
                     autoComplete="off"
+                    disabled={!loaded}
                   />
                 </div>
               </div>
@@ -387,20 +172,11 @@ const Budget = () => {
             light-text tracking-widest"
         >
           MONTHLY BALANCE
-          {!irregular ? (
-            <span
-              className={`text-2xl font-extrabold ${balance < 0 ? "text-red-500" : "accent"}`}
-            >
-              {balance < 0 ? "-" : "+"}₵{Math.abs(balance).toLocaleString()}
-            </span>
-          ) : (
-            <span
-              className={`text-2xl font-extrabold ${irregularBalance < 0 ? "text-red-500" : "accent"}`}
-            >
-              {irregularBalance < 0 ? "-" : "+"}₵
-              {Math.abs(irregularBalance).toLocaleString()}
-            </span>
-          )}
+          <span
+            className={`text-2xl font-extrabold ${balance < 0 ? "text-red-500" : "accent"}`}
+          >
+            {balance < 0 ? "-" : "+"}₵{Math.abs(balance).toLocaleString()}
+          </span>
         </div>
       </div>
     </div>
