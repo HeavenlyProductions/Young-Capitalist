@@ -1,8 +1,37 @@
 import React from "react";
 import "./Savings.css";
 import LineChartComponent from "../UI/Charts/LineChart";
+import { MONTHS, toNumber } from "@/lib/budgetConfig";
+import { useBudget } from "@/context/BudgetContext";
 
 const Savings = () => {
+  const {
+    irregularIncome,
+    averageIncome,
+    incomeBase,
+    income,
+    totalExpenses,
+    expenses,
+  } = useBudget();
+
+  const monthly = MONTHS.map((c, index) => {
+    const amount =
+      incomeBase === Math.round(averageIncome)
+        ? irregularIncome[c]
+        : toNumber(income);
+    const month = c.toUpperCase();
+    const savings = expenses["💸"];
+
+    return {
+      month,
+      amount,
+      totalExpenses,
+      expenses,
+      savings,
+      index,
+    };
+  });
+
   return (
     <div className="mx-auto px-auto max-w-245 p-6">
       <div className="border border-gray-300 rounded-md p-7 mb-6">
@@ -27,143 +56,44 @@ const Savings = () => {
           <p>SAVED</p>
           <p>CUMULATIVE</p>
         </div>
-        <div className="grid-four p-3">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            JAN
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3 bg-gray-100 border-y border-y-gray-200">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            FEB
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            MAR
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3 bg-gray-100 border-y border-y-gray-200">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            APR
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            MAY
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3 bg-gray-100 border-y border-y-gray-200">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            JUNE
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            JULY
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3 bg-gray-100 border-y border-y-gray-200">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            AUG
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            SEP
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3 bg-gray-100 border-y border-y-gray-200">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            OCT
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            NOV
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
-        <div className="grid-four p-3 bg-gray-100 border-t border-t-gray-200 border-b-2">
-          <p className="font-extrabold text-[11px] tracking-widest bold-text">
-            DEC
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵1 , 500</p>
-          <p className="font-medium text-xs text-gray-800 tracking-wider">
-            ₵1 , 300
-          </p>
-          <p className="font-bold text-xs tracking-wider accent">₵200</p>
-          <p className="font-black text-xs tracking-wider">₵200</p>
-        </div>
+        {monthly.map(({ month, amount, totalExpenses, savings, index }) => {
+          const isEven = index % 2 === 1;
+          const isDec = index === 11;
+          return (
+            <div
+              key={month}
+              className={`grid-four p-3 ${
+                isEven && !isDec ? "bg-gray-100 border-y border-y-gray-200" : ""
+              } ${isDec ? "bg-gray-100 border-t border-t-gray-200 border-b-2" : ""}`}
+            >
+              <p className="font-extrabold text-[11px] tracking-widest bold-text">
+                {month}
+              </p>
+              <p className="font-bold text-xs tracking-wider accent">
+                ₵{amount}
+              </p>
+              <p className="font-medium text-xs text-gray-800 tracking-wider">
+                ₵{totalExpenses}
+              </p>
+              <p className="font-bold text-xs tracking-wider accent">
+                ₵{savings}
+              </p>
+              <p className="font-black text-xs tracking-wider">
+                ₵{savings * (index + 1)}
+              </p>
+            </div>
+          );
+        })}
+
         <div className="grid-four p-3 text-xs tracking-wider">
-          <span className="font-extralight text-[10px] tracking-widest light-text">YEAR TOTAL</span>
-          <span className="font-bold accent">₵18 , 000</span>
-          <span className="font-semibold">₵15 , 600</span>
-          <span className="font-black accent">₵2,400 SAVED</span>
+          <span className="font-extralight text-[10px] tracking-widest light-text">
+            YEAR TOTAL
+          </span>
+          <span className="font-bold accent">₵{incomeBase * 12}</span>
+          <span className="font-semibold">₵{totalExpenses * 12}</span>
+          <span className="font-black accent">
+            ₵{expenses["💸"] * 12} SAVED
+          </span>
           <span></span>
         </div>
       </div>

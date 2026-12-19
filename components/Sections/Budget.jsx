@@ -1,23 +1,16 @@
+import { useBudget } from "@/context/BudgetContext";
 import "./Bugdet.css";
 import { CATEGORIES, iMONTHS } from "@/lib/budgetConfig";
 
-const Budget = ({
-  income,
-  irregularIncome,
-  expenses,
-  irregular,
-  loaded,
-  handleBudgetChange,
-  handleBlur,
-  handleIrregularBudgetChange,
-  handleBlurIrr,
-  handleExpenseChange,
-  handleBlurEx,
-  handleIrregularChange,
-  yearlyincome,
-  averageIncome,
-  balance,
-}) => {
+const Budget = () => {
+const {
+    income, irregularIncome, expenses, irregular, loaded,
+    handleBudgetChange, handleBlur,
+    handleIrregularBudgetChange, handleBlurIrr,
+    handleExpenseChange, handleBlurEx, handleIrregularChange,
+    yearlyincome, averageIncome, balance,
+  } = useBudget();
+
   return (
     <div className="mx-auto px-auto max-w-245 p-6">
       <div className="p-8 border border-gray-200 rounded-xl">

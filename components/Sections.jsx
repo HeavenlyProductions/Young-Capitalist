@@ -7,11 +7,8 @@ import Savings from "./Sections/Savings";
 import Goal from "./Sections/Goal";
 import Overview from "./Sections/Overview";
 import Net_Worth from "./Sections/Net_Worth";
-import { useBudgetData } from "@/hooks/useBudgetData";
 
 const Sections = ({ tab }) => {
-  const budget = useBudgetData();
-
   const renderSection = (tab) => {
     switch (tab) {
       case "Bills":
@@ -24,13 +21,13 @@ const Sections = ({ tab }) => {
         return <Goal />;
 
       case "Overview":
-        return <Overview {...budget} />;
+        return <Overview />;
 
       case "Net_Worth":
         return <Net_Worth />;
       case "Budget":
       default:
-        return <Budget {...budget} />;
+        return <Budget />;
     }
   };
 

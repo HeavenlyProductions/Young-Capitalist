@@ -1,5 +1,6 @@
 "use client";
 
+import { useBudget } from "@/context/BudgetContext";
 import {
   LineChart,
   Line,
@@ -11,58 +12,59 @@ import {
   Tooltip,
 } from "recharts";
 
-const Savings = [
-  {
-    name: "Jan",
-    savings: 200,
-  },
-  {
-    name: "Feb",
-    savings: 400,
-  },
-  {
-    name: "Mar",
-    savings: 600,
-  },
-  {
-    name: "Apr",
-    savings: 800,
-  },
-  {
-    name: "May",
-    savings: 1000,
-  },
-  {
-    name: "June",
-    savings: 1200,
-  },
-  {
-    name: "July",
-    savings: 1400,
-  },
-  {
-    name: "Aug",
-    savings: 1600,
-  },
-  {
-    name: "Sep",
-    savings: 1800,
-  },
-  {
-    name: "Oct",
-    savings: 2000,
-  },
-  {
-    name: "Nov",
-    savings: 2200,
-  },
-  {
-    name: "Dec",
-    savings: 2400,
-  },
-];
-
 const LineChartComponent = () => {
+  const {expenses} = useBudget();
+  const Savings = [
+    {
+      name: "Jan",
+      savings: expenses["💸"],
+    },
+    {
+      name: "Feb",
+      savings: expenses["💸"] * 2,
+    },
+    {
+      name: "Mar",
+      savings: expenses["💸"] * 3,
+    },
+    {
+      name: "Apr",
+      savings: expenses["💸"] * 4,
+    },
+    {
+      name: "May",
+      savings: expenses["💸"] * 5,
+    },
+    {
+      name: "June",
+      savings: expenses["💸"] * 6,
+    },
+    {
+      name: "July",
+      savings: expenses["💸"] * 7,
+    },
+    {
+      name: "Aug",
+      savings: expenses["💸"] * 8,
+    },
+    {
+      name: "Sep",
+      savings: expenses["💸"] * 9,
+    },
+    {
+      name: "Oct",
+      savings: expenses["💸"] * 10,
+    },
+    {
+      name: "Nov",
+      savings: expenses["💸"] * 11,
+    },
+    {
+      name: "Dec",
+      savings: expenses["💸"] * 12,
+    },
+  ];
+
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart width={840} height={280} data={Savings} margin={{ right: 30 }}>
@@ -107,7 +109,9 @@ const CustomToolTip = ({ active, payload, label }) => {
         className="p-4 bg-[hsl(0,0%,100%)] border border-gray-300 
       rounded-sm shadow-md"
       >
-        <p className="font-extrabold text-[12px] bold-text tracking-wide">{label}</p>
+        <p className="font-extrabold text-[12px] bold-text tracking-wide">
+          {label}
+        </p>
         <p className="text-[12px] accent">Savings: ₵{payload[0].value}</p>
       </div>
     );

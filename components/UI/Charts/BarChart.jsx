@@ -1,5 +1,6 @@
 "use client";
 
+import { useBudget } from "@/context/BudgetContext";
 import {
   Bar,
   BarChart,
@@ -12,78 +13,79 @@ import {
 } from "recharts";
 
 const BarChartComponent = () => {
+  const {incomeBase,expenses, totalExpenses,} = useBudget()
   const monthly = [
     {
       month: "Jan",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "Feb",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "Mar",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "Apr",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "May",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "June",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "July",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "August",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "September",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "October",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "November",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
     {
       month: "December",
-      income: 1500,
-      expenses: 1200,
-      savings: 200,
+      income: incomeBase,
+      expenses: totalExpenses,
+      savings: expenses["💸"],
     },
   ];
 
@@ -164,18 +166,6 @@ const CustomToolTip = ({ active, payload, label }) => {
       </div>
     );
   }
-};
-
-const CustomLegend = ({ payload }) => {
-  return (
-    <ul style={{ fontSize: 8 }}>
-      {payload.map((entry, index) => (
-       <li key={index} style={{ color: entry.color }}>
-          {entry.value}
-        </li>
-      ))}
-    </ul>
-  );
 };
 
 export default BarChartComponent;

@@ -1,8 +1,10 @@
 import React from "react";
 import BarChartComponent from "../UI/Charts/BarChart";
 import { CATEGORIES, toNumber } from "@/lib/budgetConfig";
+import { BudgetProvider, useBudget } from "@/context/BudgetContext";
 
-const Overview = ({ expenses, totalExpenses }) => {
+const Overview = () => {
+  const { expenses, totalExpenses } = useBudget();
   const maxExpense = Math.max(...Object.values(expenses).map(toNumber), 1);
 
   const barComponent = CATEGORIES.map((c) => {
@@ -23,7 +25,9 @@ const Overview = ({ expenses, totalExpenses }) => {
           INCOME VS EXPENSES - MONTHLY
         </div>
         <div className="m-auto p-auto w-210 h-70">
-          <BarChartComponent />
+          <BudgetProvider>
+            <BarChartComponent />
+          </BudgetProvider>
         </div>
       </div>
 
@@ -41,7 +45,7 @@ const Overview = ({ expenses, totalExpenses }) => {
               percent,
               barWidth,
               labelClass = "bold-text",
-              barClass='bg-gray-800',
+              barClass = "bg-gray-800",
             }) => (
               <div key={key}>
                 <div className="flex justify-between items-center py-1.5 font-extralight text-xs gap-1">
