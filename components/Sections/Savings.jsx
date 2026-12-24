@@ -38,7 +38,7 @@ const Savings = () => {
         <div className="mb-5 font-extralight text-[10px] tracking-widest light-text">
           CUMULATIVE SAVINGS GROWTH
         </div>
-        <div className="m-auto p-auto w-210 h-70">
+        <div className="w-full h-70">
           <LineChartComponent />
         </div>
       </div>

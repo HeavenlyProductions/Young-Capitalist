@@ -1,6 +1,7 @@
 "use client";
 
 import { useBudget } from "@/context/BudgetContext";
+import { toNumber } from "@/lib/budgetConfig";
 import {
   LineChart,
   Line,
@@ -14,54 +15,55 @@ import {
 
 const LineChartComponent = () => {
   const {expenses} = useBudget();
+  const exp = toNumber(expenses["💸"])
   const Savings = [
     {
       name: "Jan",
-      savings: expenses["💸"],
+      savings: exp,
     },
     {
       name: "Feb",
-      savings: expenses["💸"] * 2,
+      savings: exp * 2,
     },
     {
       name: "Mar",
-      savings: expenses["💸"] * 3,
+      savings: exp * 3,
     },
     {
       name: "Apr",
-      savings: expenses["💸"] * 4,
+      savings: exp * 4,
     },
     {
       name: "May",
-      savings: expenses["💸"] * 5,
+      savings: exp * 5,
     },
     {
       name: "June",
-      savings: expenses["💸"] * 6,
+      savings: exp * 6,
     },
     {
       name: "July",
-      savings: expenses["💸"] * 7,
+      savings: exp * 7,
     },
     {
       name: "Aug",
-      savings: expenses["💸"] * 8,
+      savings: exp * 8,
     },
     {
       name: "Sep",
-      savings: expenses["💸"] * 9,
+      savings: exp * 9,
     },
     {
       name: "Oct",
-      savings: expenses["💸"] * 10,
+      savings: exp * 10,
     },
     {
       name: "Nov",
-      savings: expenses["💸"] * 11,
+      savings: exp * 11,
     },
     {
       name: "Dec",
-      savings: expenses["💸"] * 12,
+      savings: exp * 12,
     },
   ];
 
@@ -116,6 +118,7 @@ const CustomToolTip = ({ active, payload, label }) => {
       </div>
     );
   }
+  return null
 };
 
 export default LineChartComponent;

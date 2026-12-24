@@ -39,6 +39,17 @@ const defaultExpenses = {
   "🧾": 100,
 };
 
+const defaultAssets = {
+  amounts: { "💸": 0, "📱": 0, "📈": 0, "🚘": 0, "📦": 0 },
+  labels: {
+    "💸": "Cash & Savings",
+    "📱": "Mobile Money (Momo)",
+    "📈": "Investments",
+    "🚘": "Vehicle",
+    "📦": "Other Assets",
+  },
+};
+
 const errorMessages = {
   "auth/email-already-in-use": "An account with this email already exists.",
   "auth/weak-password": "Password should be at least 6 characters.",
@@ -63,6 +74,7 @@ const Page = () => {
       const res = await createUserWithEmailAndPassword(auth, email, password);
       await setDoc(doc(db, "budgets", res.user.uid), defaultBudget);
       await setDoc(doc(db, "expenses", res.user.uid), defaultExpenses);
+      await setDoc(doc(db, "assets", res.user.uid), defaultAssets);
       setEmail("");
       setPassword("");
       router.push("/");
@@ -83,19 +95,24 @@ const Page = () => {
       const res = await signInWithPopup(auth, new GoogleAuthProvider());
       const ref = doc(db, "budgets", res.user.uid);
       const exRef = doc(db, "expenses", res.user.uid);
+      const assRef = doc(db, "assets", res.user.uid);
       const snap = await getDoc(ref);
       const exSnap = await getDoc(exRef);
+      const assSnap = await getDoc(assRef);
       if (!snap.exists()) {
         await setDoc(ref, defaultBudget);
       }
       if (!exSnap.exists()) {
         await setDoc(exRef, defaultExpenses);
       }
-
+      if (!assSnap.exists()) {
+        await setDoc(exRef, defaultAssets);
+      }
       router.push("/");
     } catch (err) {
       setError(
-        errorMessages[err.code] || "Something went wrong. Please try again.",
+        errorMessages[err.code] ||
+          `Something went wrong(${err.code}). Please try again.`,
       );
     } finally {
       setLoading(false);

@@ -13,7 +13,7 @@ import {
 } from "recharts";
 
 const BarChartComponent = () => {
-  const {incomeBase,expenses, totalExpenses,} = useBudget()
+  const { incomeBase, expenses, totalExpenses } = useBudget();
   const monthly = [
     {
       month: "Jan",
@@ -166,6 +166,7 @@ const CustomToolTip = ({ active, payload, label }) => {
       </div>
     );
   }
+  return null;
 };
 
 export default BarChartComponent;
