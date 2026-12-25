@@ -10,6 +10,7 @@ import { doc, setDoc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { buildDefaultAssets, buildDefaultLiabilities } from "@/lib/budgetConfig";
 
 const defaultBudget = {
   Jan: 1200,
@@ -39,16 +40,10 @@ const defaultExpenses = {
   "🧾": 100,
 };
 
-const defaultAssets = {
-  amounts: { "💸": 0, "📱": 0, "📈": 0, "🚘": 0, "📦": 0 },
-  labels: {
-    "💸": "Cash & Savings",
-    "📱": "Mobile Money (Momo)",
-    "📈": "Investments",
-    "🚘": "Vehicle",
-    "📦": "Other Assets",
-  },
-};
+const defaultAssets = buildDefaultAssets();
+
+const defaultLiabilities = buildDefaultLiabilities()
+
 
 const errorMessages = {
   "auth/email-already-in-use": "An account with this email already exists.",
@@ -75,6 +70,7 @@ const Page = () => {
       await setDoc(doc(db, "budgets", res.user.uid), defaultBudget);
       await setDoc(doc(db, "expenses", res.user.uid), defaultExpenses);
       await setDoc(doc(db, "assets", res.user.uid), defaultAssets);
+      await setDoc(doc(db, "liabilities", res.user.uid), defaultLiabilities)
       setEmail("");
       setPassword("");
       router.push("/");
@@ -96,9 +92,11 @@ const Page = () => {
       const ref = doc(db, "budgets", res.user.uid);
       const exRef = doc(db, "expenses", res.user.uid);
       const assRef = doc(db, "assets", res.user.uid);
+      const liaRef = doc(db, "liabilities", res.user.uid);
       const snap = await getDoc(ref);
       const exSnap = await getDoc(exRef);
       const assSnap = await getDoc(assRef);
+      const liaSnap = await getDoc(liaRef);
       if (!snap.exists()) {
         await setDoc(ref, defaultBudget);
       }
@@ -106,7 +104,10 @@ const Page = () => {
         await setDoc(exRef, defaultExpenses);
       }
       if (!assSnap.exists()) {
-        await setDoc(exRef, defaultAssets);
+        await setDoc(assRef, defaultAssets);
+      }
+      if (!liaSnap.exists()) {
+        await setDoc(liaRef, defaultLiabilities);
       }
       router.push("/");
     } catch (err) {

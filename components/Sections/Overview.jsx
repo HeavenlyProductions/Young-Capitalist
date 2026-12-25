@@ -53,7 +53,7 @@ const Overview = () => {
                     <span className="text-xs">{key}</span> {label.toLowerCase()}
                   </div>
                   <div className={`font-extrabold text-sm ${labelClass}`}>
-                    {amount}{" "}
+                    ₵{amount}{" "}
                     <span className="font-extralight text-[8px] tracking-widest light-text">
                       ({percent}%)
                     </span>

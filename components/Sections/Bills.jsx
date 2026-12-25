@@ -11,7 +11,7 @@ const Bills = () => {
         </div>
         <div className="p-5 grid-item bg-[hsl(0,0%,96%)] mid-1">
           <h3 className="font-extralight text-[8px] light-text">PAID</h3>
-          <h1 className="font-extrabold text-2xl text-[hsl(130,98%,43%)]">
+          <h1 className="font-extrabold text-2xl text-[hsl(142,72%,29%)]">
             ₵0
           </h1>
         </div>
