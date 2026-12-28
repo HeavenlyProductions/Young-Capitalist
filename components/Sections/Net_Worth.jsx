@@ -35,62 +35,60 @@ const Net_Worth = () => {
   const lastSaveLiaLabel = useRef(buildLiaLabels());
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setLoaded(false);
-        return;
-      }
-      try {
-        const assSnap = await getDoc(doc(db, "assets", user.uid));
-        const liaSnap = await getDoc(doc(db, "liabilities", user.uid));
-        if (assSnap.exists()) {
-          const data = assSnap.data();
-          const savedAssets = Object.fromEntries(
-            ASSETS.map(({ key }) => [key, String(data.amounts?.[key] ?? 0)]),
-          );
-          const savedLabels = Object.fromEntries(
-            ASSETS.map(({ key, label }) => [key, data.labels?.[key] ?? label]),
-          );
-          setAssets(savedAssets);
-          setLabels(savedLabels);
-          lastSaveAss.current = savedAssets;
-          lastSaveAssLabel.current = savedLabels;
-        }
+  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      setLoaded(false);
+      return;
+    }
 
-        if (liaSnap.exists()) {
-          const data = liaSnap.data();
-          const savedLiabilities = Object.fromEntries(
-            LIABILITIES.map(({ key }) => [
-              key,
-              String(data.amounts?.[key] ?? 0),
-            ]),
-          );
-          const savedLiaLabels = Object.fromEntries(
-            LIABILITIES.map(({ key, label }) => [
-              key,
-              data.labels?.[key] ?? label,
-            ]),
-          );
-          setLiabilities(savedLiabilities);
-          setLiaLabels(savedLiaLabels);
-          lastSaveLia.current = savedLiabilities;
-          lastSaveLia.current = savedLiaLabels;
-        }
-      } catch (error) {
-        console.error(error);
-      }
-      setLoaded(true);
-    });
+    const [assResult, liaResult] = await Promise.allSettled([
+      getDoc(doc(db, "assets", user.uid)),
+      getDoc(doc(db, "liabilities", user.uid)),
+    ]);
 
-    return () => {
-      unsubscribe();
-      clearTimeout(saveAssTimer.current);
-      clearTimeout(saveAssLabelTimer.current);
-      clearTimeout(saveLiaTimer.current);
-      clearTimeout(saveLiaLabelTimer.current);
-    };
-  }, []);
+    if (assResult.status === "fulfilled" && assResult.value.exists()) {
+      const data = assResult.value.data();
+      const savedAssets = Object.fromEntries(
+        ASSETS.map(({ key }) => [key, String(data.amounts?.[key] ?? 0)]),
+      );
+      const savedLabels = Object.fromEntries(
+        ASSETS.map(({ key, label }) => [key, data.labels?.[key] ?? label]),
+      );
+      setAssets(savedAssets);
+      setLabels(savedLabels);
+      lastSaveAss.current = savedAssets;
+      lastSaveAssLabel.current = savedLabels;
+    } else if (assResult.status === "rejected") {
+      console.error("Failed to load assets:", assResult.reason);
+    }
 
+    if (liaResult.status === "fulfilled" && liaResult.value.exists()) {
+      const data = liaResult.value.data();
+      const savedLiabilities = Object.fromEntries(
+        LIABILITIES.map(({ key }) => [key, String(data.amounts?.[key] ?? 0)]),
+      );
+      const savedLiaLabels = Object.fromEntries(
+        LIABILITIES.map(({ key, label }) => [key, data.labels?.[key] ?? label]),
+      );
+      setLiabilities(savedLiabilities);
+      setLiaLabels(savedLiaLabels);
+      lastSaveLia.current = savedLiabilities;
+      lastSaveLiaLabel.current = savedLiaLabels;
+    } else if (liaResult.status === "rejected") {
+      console.error("Failed to load liabilities:", liaResult.reason);
+    }
+
+    setLoaded(true);
+  });
+
+  return () => {
+    unsubscribe();
+    clearTimeout(saveAssTimer.current);
+    clearTimeout(saveAssLabelTimer.current);
+    clearTimeout(saveLiaTimer.current);
+    clearTimeout(saveLiaLabelTimer.current);
+  };
+}, []);
   const handleAssetsChange = (k, e) => {
     const raw = e.target.value;
     const next = { ...assets, [k]: raw };
@@ -144,7 +142,7 @@ const Net_Worth = () => {
   };
 
   const saveLiabilities = async (data) => {
-    if (JSON.stringify(liabilities) === JSON.stringify(lastSaveLia)) return;
+    if (JSON.stringify(data) === JSON.stringify(lastSaveLia)) return;
 
     try {
       const user = auth.currentUser;
@@ -163,8 +161,8 @@ const Net_Worth = () => {
     }
   };
 
-  const handleLiabilitiesChange = (k, e) => {
-    const next = { ...liabilities, [k]: e };
+  const handleLiabilitiesChange = (k, raw) => {
+    const next = { ...liabilities, [k]: raw };
     setLiabilities(next);
     clearTimeout(saveLiaTimer.current);
     saveLiaTimer.current = setTimeout(() => saveLiabilities(next), 500);
@@ -188,11 +186,11 @@ const Net_Worth = () => {
     }
   };
 
-  const handleLiaLabelsChange = (k, e) => {
-    const next = { ...liaLabels, [k]: e };
+  const handleLiaLabelsChange = (k, raw) => {
+    const next = { ...liaLabels, [k]: raw };
     setLiaLabels(next);
-    clearTimeout(saveLiaTimer.current);
-    saveLiaTimer.current = setTimeout(() => saveLiaLabels(next), 500);
+    clearTimeout(saveLiaLabelTimer.current);
+    saveLiaLabelTimer.current = setTimeout(() => saveLiaLabels(next), 500);
   };
 
   const handleAssetsBlur = () => {
@@ -207,12 +205,12 @@ const Net_Worth = () => {
 
   const handleLiabilitiesBlur = () => {
     clearTimeout(saveLiaTimer.current);
-    saveAssets(liabilities);
+    saveLiabilities(liabilities);
   };
 
   const handleLiaLabelBlur = () => {
     clearTimeout(saveLiaLabelTimer.current);
-    saveLabel(liaLabels);
+    saveLiaLabels(liaLabels);
   };
 
   const totalAssets = Object.values(assets).reduce(
@@ -341,6 +339,7 @@ const Net_Worth = () => {
                 value={liaLabels[key]}
                 onChange={(e) => handleLiaLabelsChange(key, e.target.value)}
                 autoComplete="off"
+                disabled={!loaded}
               />
               <div className="flex gap-1 items-center text-xs">
                 <span className="text-[11px] text-gray-600">₵</span>
@@ -353,6 +352,7 @@ const Net_Worth = () => {
                   onChange={(e) => handleLiabilitiesChange(key, e.target.value)}
                   min="0"
                   autoComplete="off"
+                  disabled={!loaded}
                 />
               </div>
               <span className="flex items-center light-text">x</span>
