@@ -4,7 +4,13 @@ import "./Net_Worth.css";
 import BarChartComponent from "../UI/Charts/BarChart";
 import { auth, db } from "@/lib/firebase";
 import { ASSETS, LIABILITIES, toNumber } from "@/lib/budgetConfig";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import {
+  deleteField,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 
 const buildAssets = (value) =>
@@ -18,6 +24,8 @@ const buildLiabilities = (value) =>
 
 const buildLiaLabels = () =>
   Object.fromEntries(LIABILITIES.map((a) => [a.key, a.label]));
+
+const newId = () => `custom_${Date.now()}`;
 
 const Net_Worth = () => {
   const [assets, setAssets] = useState(buildAssets("0"));
@@ -35,60 +43,63 @@ const Net_Worth = () => {
   const lastSaveLiaLabel = useRef(buildLiaLabels());
 
   useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      setLoaded(false);
-      return;
-    }
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setLoaded(false);
+        return;
+      }
 
-    const [assResult, liaResult] = await Promise.allSettled([
-      getDoc(doc(db, "assets", user.uid)),
-      getDoc(doc(db, "liabilities", user.uid)),
-    ]);
+      const [assResult, liaResult] = await Promise.allSettled([
+        getDoc(doc(db, "assets", user.uid)),
+        getDoc(doc(db, "liabilities", user.uid)),
+      ]);
 
-    if (assResult.status === "fulfilled" && assResult.value.exists()) {
-      const data = assResult.value.data();
-      const savedAssets = Object.fromEntries(
-        ASSETS.map(({ key }) => [key, String(data.amounts?.[key] ?? 0)]),
-      );
-      const savedLabels = Object.fromEntries(
-        ASSETS.map(({ key, label }) => [key, data.labels?.[key] ?? label]),
-      );
-      setAssets(savedAssets);
-      setLabels(savedLabels);
-      lastSaveAss.current = savedAssets;
-      lastSaveAssLabel.current = savedLabels;
-    } else if (assResult.status === "rejected") {
-      console.error("Failed to load assets:", assResult.reason);
-    }
+      if (assResult.status === "fulfilled" && assResult.value.exists()) {
+        const data = assResult.value.data();
+        const savedLabels = data.labels ?? buildAssLabels();
+        const savedAssets = Object.fromEntries(
+          Object.keys(savedLabels).map((key) => [
+            key,
+            String(data.amounts?.[key] ?? 0),
+          ]),
+        );
+        setAssets(savedAssets);
+        setLabels(savedLabels);
+        lastSaveAss.current = savedAssets;
+        lastSaveAssLabel.current = savedLabels;
+      } else if (assResult.status === "rejected") {
+        console.error("Failed to load assets:", assResult.reason);
+      }
 
-    if (liaResult.status === "fulfilled" && liaResult.value.exists()) {
-      const data = liaResult.value.data();
-      const savedLiabilities = Object.fromEntries(
-        LIABILITIES.map(({ key }) => [key, String(data.amounts?.[key] ?? 0)]),
-      );
-      const savedLiaLabels = Object.fromEntries(
-        LIABILITIES.map(({ key, label }) => [key, data.labels?.[key] ?? label]),
-      );
-      setLiabilities(savedLiabilities);
-      setLiaLabels(savedLiaLabels);
-      lastSaveLia.current = savedLiabilities;
-      lastSaveLiaLabel.current = savedLiaLabels;
-    } else if (liaResult.status === "rejected") {
-      console.error("Failed to load liabilities:", liaResult.reason);
-    }
+      if (liaResult.status === "fulfilled" && liaResult.value.exists()) {
+        const data = liaResult.value.data();
+        const savedLiaLabels = data.labels ?? buildLiaLabels();
+        const savedLiabilities = Object.fromEntries(
+          Object.keys(savedLiaLabels).map((key) => [
+            key,
+            String(data.amounts?.[key] ?? 0),
+          ]),
+        );
+        setLiabilities(savedLiabilities);
+        setLiaLabels(savedLiaLabels);
+        lastSaveLia.current = savedLiabilities;
+        lastSaveLiaLabel.current = savedLiaLabels;
+      } else if (liaResult.status === "rejected") {
+        console.error("Failed to load liabilities:", liaResult.reason);
+      }
 
-    setLoaded(true);
-  });
+      setLoaded(true);
+    });
 
-  return () => {
-    unsubscribe();
-    clearTimeout(saveAssTimer.current);
-    clearTimeout(saveAssLabelTimer.current);
-    clearTimeout(saveLiaTimer.current);
-    clearTimeout(saveLiaLabelTimer.current);
-  };
-}, []);
+    return () => {
+      unsubscribe();
+      clearTimeout(saveAssTimer.current);
+      clearTimeout(saveAssLabelTimer.current);
+      clearTimeout(saveLiaTimer.current);
+      clearTimeout(saveLiaLabelTimer.current);
+    };
+  }, []);
+
   const handleAssetsChange = (k, e) => {
     const raw = e.target.value;
     const next = { ...assets, [k]: raw };
@@ -142,7 +153,7 @@ const Net_Worth = () => {
   };
 
   const saveLiabilities = async (data) => {
-    if (JSON.stringify(data) === JSON.stringify(lastSaveLia)) return;
+    if (JSON.stringify(data) === JSON.stringify(lastSaveLia.current)) return;
 
     try {
       const user = auth.currentUser;
@@ -213,6 +224,82 @@ const Net_Worth = () => {
     saveLiaLabels(liaLabels);
   };
 
+  const handleAddAsset = () => {
+    clearTimeout(saveAssTimer.current);
+    clearTimeout(saveAssLabelTimer.current);
+
+    const id = newId();
+    const nextAssets = { ...assets, [id]: "0" };
+    const nextLabels = { ...labels, [id]: "New Asset" };
+    setAssets(nextAssets);
+    setLabels(nextLabels);
+    saveAssets(nextAssets);
+    saveLabel(nextLabels);
+  };
+
+  const handleDeleteAsset = async (id) => {
+    if (!loaded) return;
+    const user = auth.currentUser;
+    if (!user) return;
+
+    clearTimeout(saveAssTimer.current);
+    clearTimeout(saveAssLabelTimer.current);
+
+    const { [id]: _removedAsset, ...nextAssets } = assets;
+    const { [id]: _removedLabel, ...nextLabels } = labels;
+    setAssets(nextAssets);
+    setLabels(nextLabels);
+
+    try {
+      await updateDoc(doc(db, "assets", user.uid), {
+        [`amounts.${id}`]: deleteField(),
+        [`labels.${id}`]: deleteField(),
+      });
+      lastSaveAss.current = nextAssets;
+      lastSaveAssLabel.current = nextLabels;
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleAddLiability = () => {
+    clearTimeout(saveLiaTimer.current);
+    clearTimeout(saveLiaLabelTimer.current);
+
+    const id = newId();
+    const nextLiabilities = { ...liabilities, [id]: "0" };
+    const nextLabels = { ...liaLabels, [id]: "New Liability" };
+    setLiabilities(nextLiabilities);
+    setLiaLabels(nextLabels);
+    saveLiabilities(nextLiabilities);
+    saveLiaLabels(nextLabels);
+  };
+
+  const handleDeleteLiability = async (id) => {
+    if (!loaded) return;
+    const user = auth.currentUser;
+    if (!user) return;
+
+    clearTimeout(saveLiaTimer.current);
+    clearTimeout(saveLiaLabelTimer.current);
+
+    const { [id]: _removedLiability, ...nextLiabilities } = liabilities;
+    const { [id]: _removedLabel, ...nextLabels } = liaLabels;
+    setLiabilities(nextLiabilities);
+    setLiaLabels(nextLabels);
+
+    try {
+      await updateDoc(doc(db, "liabilities", user.uid), {
+        [`amounts.${id}`]: deleteField(),
+        [`labels.${id}`]: deleteField(),
+      });
+      lastSaveLia.current = nextLiabilities;
+      lastSaveLiaLabel.current = nextLabels;
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const totalAssets = Object.values(assets).reduce(
     (sum, v) => sum + toNumber(v),
     0,
@@ -265,17 +352,26 @@ const Net_Worth = () => {
         <div className="p-7 border border-cyan-200 rounded-md grow">
           <div className="mb-5 flex justify-between items-center">
             <div className="text-[10px] tracking-widest accent">📈 ASSETS</div>
-            <div className="px-3.5 py-1 text-xs text-white bg-cyan-400 rounded-md">
+            <button
+              type="button"
+              onClick={handleAddAsset}
+              disabled={!loaded}
+              className={`px-3.5 py-1 text-xs 
+            ${loaded ? "text-white bg-cyan-400" : "text-gray-300 bg-cyan-100"} rounded-md`}
+            >
               + Add
-            </div>
+            </button>
           </div>
 
           <div>
-            {ASSETS.map(({ key }) => {
+            {Object.keys(labels).map((key) => {
               return (
                 <div key={key} className="mb-3 flex gap-3">
-                  <span className="w-9 px-1.75 py-1 text-center bg-gray-200 border border-gray-300 rounded-md">
-                    {key}
+                  <span
+                    className="w-9 px-1.75 py-1 text-center bg-gray-200 border border-gray-300
+                   rounded-md"
+                  >
+                    {ASSETS.some((a) => a.key === key) ? key : "📦"}
                   </span>
                   <input
                     className="w-41.5 px-2 text-xs tracking-widest border border-gray-300 rounded-md
@@ -300,7 +396,12 @@ const Net_Worth = () => {
                       min="0"
                     />
                   </div>
-                  <span className="flex items-center light-text">x</span>
+                  <span
+                    onClick={() => handleDeleteAsset(key)}
+                    className="flex items-center light-text cursor-pointer"
+                  >
+                    x
+                  </span>
                 </div>
               );
             })}
@@ -321,15 +422,21 @@ const Net_Worth = () => {
             <div className="text-[10px] tracking-widest text-red-700">
               📉 LIABILITIES
             </div>
-            <div className="px-3.5 py-1 text-xs text-white bg-red-700 rounded-md">
+            <button
+              type="button"
+              disabled={!loaded}
+              onClick={handleAddLiability}
+              className={`px-3.5 py-1 text-xs
+               ${loaded ? "text-white bg-red-700" : "text-gray-300 bg-red-300"} rounded-md`}
+            >
               + Add
-            </div>
+            </button>
           </div>
 
-          {LIABILITIES.map(({ key }) => (
+          {Object.keys(liaLabels).map((key) => (
             <div key={key} className="flex mb-3 gap-3">
               <span className="w-9 px-1.75 py-1 text-center bg-gray-200 border border-gray-300 rounded-md">
-                {key}
+                {LIABILITIES.some((a) => a.key === key) ? key : "📋"}
               </span>
               <input
                 className="w-41.5 px-2 text-xs tracking-widest border border-gray-300 rounded-md
@@ -355,7 +462,12 @@ const Net_Worth = () => {
                   disabled={!loaded}
                 />
               </div>
-              <span className="flex items-center light-text">x</span>
+              <span
+                onClick={() => handleDeleteLiability(key)}
+                className="flex items-center light-text cursor-pointer"
+              >
+                x
+              </span>
             </div>
           ))}
 
